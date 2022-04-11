@@ -1,0 +1,53 @@
+{
+    "num_server": 7,
+    "read_quorum": 4,
+    "write_quorum": 4,
+
+    "client":
+    {
+        "0": {
+            "ip": "localhost",
+            "port": 9600
+        },
+        "1": {
+            "ip": "localhost",
+            "port": 9601
+        },
+        "2": {
+            "ip": "localhost",
+            "port": 9602
+        }
+    },
+    
+    "server":
+    {
+        "0": {
+            "ip": "localhost",
+            "port": 9500
+        },
+        "1": {
+            "ip": "localhost",
+            "port": 9501
+        },
+        "2": {
+            "ip": "localhost",
+            "port": 9502
+        },
+        "3": {
+            "ip": "localhost",
+            "port": 9503
+        },
+        "4": {
+            "ip": "localhost",
+            "port": 9504
+        },
+        "5": {
+            "ip": "localhost",
+            "port": 9505
+        },
+        "6": {
+            "ip": "localhost",
+            "port": 9506
+        }
+    }
+}

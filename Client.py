@@ -1,14 +1,10 @@
-from pickle import NONE
-from re import L
+from typing import DefaultDict
 import sys
 import glob
-import time
-import hashlib
-from typing import DefaultDict
-from webbrowser import Chrome
+import json
+import random
 
-# sys.path.append('gen-py')
-# sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
+sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
 
 from thrift.transport import TSocket
 from thrift.transport import TTransport
@@ -16,16 +12,80 @@ from thrift.protocol import TBinaryProtocol
 
 from SimpleDFS import FileService
 
-def main():
-                
-    transport = TSocket.TSocket('localhost', 9500)
-    transport = TTransport.TBufferedTransport(transport)
-    protocol = TBinaryProtocol.TBinaryProtocol(transport)
-    client = FileService.Client(protocol)
+def readConfig(filename, id):
+    config = {}
+    with open(filename, 'r') as json_file:
+        json_data = json.load(json_file)
+        client_data = json_data['client']
+        config["id"] = id
+        config["ip"] = client_data[id]["ip"]
+        config["port"] = client_data[id]["port"]
+        config["read_quorum"] = json_data["read_quorum"]
+        config["write_quorum"] = json_data["write_quorum"]
+        config["num_server"] = json_data["num_server"]
 
-    transport.open()
-    transport.close()
-    
+        server_list = []
+        for server_id in json_data['server']:
+            server_list.append(json_data['server'][server_id])
+
+        config["list_server"] = server_list
+
+    return config
+
+class Client:
+    def __init__(self, config_filename, id) -> None:
+        self.config = readConfig(config_filename, id)
+        self.server_size = len(self.config["list_server"])
+        self.list_server = self.config['list_server']
+
+    def read(self, filename):
+        random_id = random.randint(0, self.server_size - 1)
+        server_ip = self.list_server[random_id]['ip']
+        server_port = self.list_server[random_id]['port']
+        
+        # transport = TSocket.TSocket(server_ip, server_port)
+        # transport = TTransport.TBufferedTransport(transport)
+        # protocol = TBinaryProtocol.TBinaryProtocol(transport)
+        # client = FileService.Client(protocol)
+
+        # transport.open()
+        # client.read(filename)
+        # transport.close()
+
+    def write(self, filename, contents):
+        random_id = random.randint(0, self.server_size - 1)
+        server_ip = self.list_server[random_id]['ip']
+        server_port = self.list_server[random_id]['port']
+        
+        # transport = TSocket.TSocket(server_ip, server_port)
+        # transport = TTransport.TBufferedTransport(transport)
+        # protocol = TBinaryProtocol.TBinaryProtocol(transport)
+        # client = FileService.Client(protocol)
+
+        # transport.open()
+        # client.write(filename)
+        # transport.close()
+
+    def run(self):
+        terminate = False
+
+        while not terminate:
+            option_str = "Choose your option: 1.read 2.write 3.terminate: "
+            option = input(option_str)
+
+            if 'read' in option or '1' in option:
+                filename = input("Name of file to read: ")
+                self.read(filename)
+
+            elif 'write' in option or '2' in option:
+                filename = input("Name of file to write: ")
+                self.write(filename)
+
+            elif 'termiate' in option or '3' in option:
+                terminate = True
+        
+        return
 
 if __name__ == '__main__':
-    main()
+    client = Client('dfs_config.json', '1')
+    client.run()
