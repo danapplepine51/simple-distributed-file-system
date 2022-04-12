@@ -19,7 +19,7 @@ def readConfig(filename, id):
         client_data = json_data['client']
         config["id"] = id
         config["ip"] = client_data[id]["ip"]
-        config["port"] = client_data[id]["port"]
+        config["port"] = int(client_data[id]["port"])
         config["read_quorum"] = json_data["read_quorum"]
         config["write_quorum"] = json_data["write_quorum"]
         config["num_server"] = json_data["num_server"]
@@ -39,32 +39,36 @@ class Client:
         self.list_server = self.config['list_server']
 
     def read(self, filename):
-        random_id = random.randint(0, self.server_size - 1)
+        # random_id = random.randint(0, self.server_size - 1)
+        random_id = 0
         server_ip = self.list_server[random_id]['ip']
         server_port = self.list_server[random_id]['port']
         
-        # transport = TSocket.TSocket(server_ip, server_port)
-        # transport = TTransport.TBufferedTransport(transport)
-        # protocol = TBinaryProtocol.TBinaryProtocol(transport)
-        # client = FileService.Client(protocol)
+        transport = TSocket.TSocket(server_ip, server_port)
+        transport = TTransport.TBufferedTransport(transport)
+        protocol = TBinaryProtocol.TBinaryProtocol(transport)
+        client = FileService.Client(protocol)
 
-        # transport.open()
-        # client.read(filename)
-        # transport.close()
+        transport.open()
+        content = client.read(filename)
+        transport.close()
+        return content
 
-    def write(self, filename, contents):
-        random_id = random.randint(0, self.server_size - 1)
+    def write(self, filename, content):
+        # random_id = random.randint(0, self.server_size - 1)
+        random_id = 0
         server_ip = self.list_server[random_id]['ip']
         server_port = self.list_server[random_id]['port']
         
-        # transport = TSocket.TSocket(server_ip, server_port)
-        # transport = TTransport.TBufferedTransport(transport)
-        # protocol = TBinaryProtocol.TBinaryProtocol(transport)
-        # client = FileService.Client(protocol)
+        transport = TSocket.TSocket(server_ip, server_port)
+        transport = TTransport.TBufferedTransport(transport)
+        protocol = TBinaryProtocol.TBinaryProtocol(transport)
+        client = FileService.Client(protocol)
 
-        # transport.open()
-        # client.write(filename)
-        # transport.close()
+        transport.open()
+        succ = client.write(filename, content)
+        transport.close()
+        return succ
 
     def run(self):
         terminate = False
@@ -75,11 +79,13 @@ class Client:
 
             if 'read' in option or '1' in option:
                 filename = input("Name of file to read: ")
-                self.read(filename)
+                content = self.read(filename)
+                print("Content: " + content)
 
             elif 'write' in option or '2' in option:
                 filename = input("Name of file to write: ")
-                self.write(filename)
+                content = input("Content to write: ")
+                self.write(filename, content)
 
             elif 'termiate' in option or '3' in option:
                 terminate = True

@@ -24,8 +24,13 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('Usage: ' + sys.argv[0] + ' [-h host[:port]] [-u url] [-f[ramed]] [-s[sl]] [-novalidate] [-ca_certs certs] [-keyfile keyfile] [-certfile certfile] function [arg1 [arg2...]]')
     print('')
     print('Functions:')
-    print('  bool read()')
-    print('  bool write()')
+    print('  string readQuorum(string filename)')
+    print('  bool writeQuorum(string filename, string content, string version)')
+    print('  i32 readVersion(string filename)')
+    print('  string readCoord(string filename)')
+    print('  bool writeCoord(string filename, string content)')
+    print('  string read(string filename)')
+    print('  bool write(string filename, string content)')
     print('')
     sys.exit(0)
 
@@ -105,17 +110,47 @@ protocol = TBinaryProtocol(transport)
 client = FileService.Client(protocol)
 transport.open()
 
-if cmd == 'read':
-    if len(args) != 0:
-        print('read requires 0 args')
+if cmd == 'readQuorum':
+    if len(args) != 1:
+        print('readQuorum requires 1 args')
         sys.exit(1)
-    pp.pprint(client.read())
+    pp.pprint(client.readQuorum(args[0],))
+
+elif cmd == 'writeQuorum':
+    if len(args) != 3:
+        print('writeQuorum requires 3 args')
+        sys.exit(1)
+    pp.pprint(client.writeQuorum(args[0], args[1], args[2],))
+
+elif cmd == 'readVersion':
+    if len(args) != 1:
+        print('readVersion requires 1 args')
+        sys.exit(1)
+    pp.pprint(client.readVersion(args[0],))
+
+elif cmd == 'readCoord':
+    if len(args) != 1:
+        print('readCoord requires 1 args')
+        sys.exit(1)
+    pp.pprint(client.readCoord(args[0],))
+
+elif cmd == 'writeCoord':
+    if len(args) != 2:
+        print('writeCoord requires 2 args')
+        sys.exit(1)
+    pp.pprint(client.writeCoord(args[0], args[1],))
+
+elif cmd == 'read':
+    if len(args) != 1:
+        print('read requires 1 args')
+        sys.exit(1)
+    pp.pprint(client.read(args[0],))
 
 elif cmd == 'write':
-    if len(args) != 0:
-        print('write requires 0 args')
+    if len(args) != 2:
+        print('write requires 2 args')
         sys.exit(1)
-    pp.pprint(client.write())
+    pp.pprint(client.write(args[0], args[1],))
 
 else:
     print('Unrecognized method %s' % cmd)

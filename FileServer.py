@@ -1,6 +1,8 @@
 import glob
 import sys
 import json
+import random
+import os
 
 sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
 
@@ -18,7 +20,7 @@ def readConfig(filename, id):
         server_data = json_data['server']
         config["id"] = id
         config["ip"] = server_data[id]["ip"]
-        config["port"] = server_data[id]["port"]
+        config["port"] = int(server_data[id]["port"])
         config["read_quorum"] = json_data["read_quorum"]
         config["write_quorum"] = json_data["write_quorum"]
         config["num_server"] = json_data["num_server"]
@@ -41,10 +43,18 @@ class Server:
         self.ip_coord = self.config['list_server'][0]['ip']
         self.port_coord = self.config['list_server'][0]['port']
         self.is_coord = self.id == '0'
+        self.num_read_quorum = self.config['read_quorum']
+        self.num_write_quorum = self.config['write_quorum']
         self.list_server = []
+        self.dfs_path = "DFS_Dir/" + self.id + "/"
 
         if self.is_coord:
             self.list_server = self.config['list_server']
+
+        isExist = os.path.exists(self.dfs_path)
+        if not isExist:
+            os.makedirs(self.dfs_path)
+
 
     #####################################
     ###### Client Request Function ######
@@ -82,23 +92,124 @@ class Server:
 
             return succ
 
-    #####################################
-    ########## Quorum Function ##########
-    #####################################
-    def readQuorum(self, filename) -> str:
-        pass
-    
-    def writeQuorum(self, filename, content) -> bool:
-        pass
+
+    ###################################
+    ######### Helper Function #########
+    ###################################
+    def readVersion(self, filename) -> int:
+        filepath = os.path.join(self.dfs_path, filename)
+        isExist = os.path.exists(filepath)
+        if isExist:
+            with open(filepath, 'r') as file:
+                version = int(file.readline())
+        else:
+            version = -1
+        return version
+
 
     ####################################
     ####### Coordinator Function #######
     ####################################
-    def readCoord(self) -> str:
-        pass
+    def readCoord(self, filename) -> str:
+        # server_list = random.choices(self.list_server, k=self.num_write_quorum)
+        server_list = [self.list_server[0]]
+        current_version = -1
+        recent_node_ip = ""
+        recent_node_port = -1
+
+        for server in server_list:
+            if server['ip'] == self.ip and server['port'] == self.port:
+                version = self.readVersion(filename)
+                if version > current_version:
+                    current_version = version
+                    recent_node_ip = server['ip']
+                    recent_node_port = server['port']
+            else:
+                transport = TSocket.TSocket(server['ip'], server['port'])
+                transport = TTransport.TBufferedTransport(transport)
+                protocol = TBinaryProtocol.TBinaryProtocol(transport)
+                client = FileService.Client(protocol)
+
+                transport.open()
+                version = client.readVersion(filename)
+                if version > current_version:
+                    current_version = version
+                    recent_node_ip = server['ip']
+                    recent_node_port = server['port']
+                transport.close()
+                
+        if version == -1:
+            return "Cannot Find the File"
+
+        if self.ip == recent_node_ip and self.port == recent_node_port:
+            return self.readQuorum(filename)
+        else:
+            transport = TSocket.TSocket(recent_node_ip, recent_node_port)
+            transport = TTransport.TBufferedTransport(transport)
+            protocol = TBinaryProtocol.TBinaryProtocol(transport)
+            client = FileService.Client(protocol)
+
+            transport.open()
+            content = client.readQuorum(filename)
+            transport.close()
+            return content
     
-    def writeCoord(self) -> bool:
-        pass
+    def writeCoord(self, filename, content) -> bool:
+        # server_list = random.choices(self.list_server, k=self.num_write_quorum)
+        server_list = [self.list_server[0]]
+        current_version = -1
+        for server in server_list:
+            if server['ip'] == self.ip and server['port'] == self.port:
+                current_version = max(self.readVersion(filename), current_version)
+            else:
+                transport = TSocket.TSocket(server['ip'], server['port'])
+                transport = TTransport.TBufferedTransport(transport)
+                protocol = TBinaryProtocol.TBinaryProtocol(transport)
+                client = FileService.Client(protocol)
+
+                transport.open()
+                current_version = max(client.readVersion(filename), current_version)
+                transport.close()
+
+        for server in server_list:
+            if server['ip'] == self.ip and server['port'] == self.port:
+                return self.writeQuorum(filename, content, current_version)
+            else:
+                transport = TSocket.TSocket(server['ip'], server['port'])
+                transport = TTransport.TBufferedTransport(transport)
+                protocol = TBinaryProtocol.TBinaryProtocol(transport)
+                client = FileService.Client(protocol)
+
+                transport.open()
+                succ = client.writeQuorum(filename, content, current_version)
+                transport.close()
+                return succ
+        return False
+
+    #####################################
+    ########## Quorum Function ##########
+    #####################################
+    def readQuorum(self, filename) -> str:
+        filepath = os.path.join(self.dfs_path, filename)
+        isExist = os.path.exists(filepath)
+        if not isExist:
+            return "Not Found"
+        else:
+            with open(filepath, 'r') as file:
+                file.readline()
+                content = ''.join(line.rstrip() for line in file)
+                return content
+    
+    def writeQuorum(self, filename, content, version) -> bool:
+        filepath = os.path.join(self.dfs_path, filename)
+        if version == -1:
+            version = 1
+        else:
+            version += 1
+        with open(filepath, 'w') as file:
+            file.write(str(version) + '\n')
+            file.write(content)
+        return True
 
 
 def main():
