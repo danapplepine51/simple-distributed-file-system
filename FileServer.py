@@ -1,8 +1,13 @@
+from collections import defaultdict
+from concurrent.futures import thread
+from threading import Lock
+
 import glob
 import sys
 import json
 import random
 import os
+import time
 
 sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
 
@@ -48,12 +53,16 @@ class Server:
         self.list_server = []
         self.dfs_path = "DFS_Dir/" + self.id + "/"
 
-        if self.is_coord:
-            self.list_server = self.config['list_server']
-
         isExist = os.path.exists(self.dfs_path)
         if not isExist:
             os.makedirs(self.dfs_path)
+
+        ###### Coordinator Only ######
+        if self.is_coord:
+            self.list_server = self.config['list_server']
+
+        self.request_queue = []
+        self.file_lock = defaultdict(Lock)
 
 
     #####################################
@@ -137,7 +146,7 @@ class Server:
                     recent_node_ip = server['ip']
                     recent_node_port = server['port']
                 transport.close()
-                
+
         if version == -1:
             return "Cannot Find the File"
 
@@ -157,11 +166,29 @@ class Server:
     def writeCoord(self, filename, content) -> bool:
         # server_list = random.choices(self.list_server, k=self.num_write_quorum)
         server_list = [self.list_server[0]]
+        
         current_version = -1
         for server in server_list:
             if server['ip'] == self.ip and server['port'] == self.port:
-                current_version = max(self.readVersion(filename), current_version)
+                filepath = os.path.join(self.dfs_path, filename)
+                if filepath not in self.file_lock:
+                    self.file_lock[filepath] = Lock()
+                
+                while self.file_lock[filepath].locked():
+                    continue
+
+                if not self.file_lock[filepath].locked():
+                    self.file_lock[filepath].acquire()
+                    time.sleep(10)
+                    current_version = max(self.readVersion(filename), current_version)
+                    self.file_lock[filepath].release()
+                
+                        
             else:
+                # filepath = os.path.join('DFS_Dir/' + server['id'], filename)
+                # if filepath not in self.file_lock:
+                #     self.file_lock[filepath] = Lock()
+                # self.file_lock[filepath].acquire()
                 transport = TSocket.TSocket(server['ip'], server['port'])
                 transport = TTransport.TBufferedTransport(transport)
                 protocol = TBinaryProtocol.TBinaryProtocol(transport)
