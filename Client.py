@@ -37,14 +37,14 @@ def readConfig(filename, id):
     return config
 
 class Client:
-    def __init__(self, config_filename, id) -> None:
+    def __init__(self, id, config_filename='Config_Files/dfs_config.json') -> None:
         self.config = readConfig(config_filename, id)
         self.server_size = len(self.config["list_server"])
         self.list_server = self.config['list_server']
 
     def read(self, filename):
-        # random_id = random.randint(0, self.server_size - 1)
-        random_id = 0
+        random_id = random.randint(0, self.server_size - 1)
+        # random_id = 0
         server_ip = self.list_server[random_id]['ip']
         server_port = self.list_server[random_id]['port']
         
@@ -59,8 +59,8 @@ class Client:
         return content
 
     def write(self, filename, content):
-        # random_id = random.randint(0, self.server_size - 1)
-        random_id = 0
+        random_id = random.randint(0, self.server_size - 1)
+        # random_id = 0
         server_ip = self.list_server[random_id]['ip']
         server_port = self.list_server[random_id]['port']
         
@@ -74,11 +74,27 @@ class Client:
         transport.close()
         return succ
 
+    def showFiles(self):
+        random_id = random.randint(0, self.server_size - 1)
+        # random_id = 0
+        server_ip = self.list_server[random_id]['ip']
+        server_port = self.list_server[random_id]['port']
+        
+        transport = TSocket.TSocket(server_ip, server_port)
+        transport = TTransport.TBufferedTransport(transport)
+        protocol = TBinaryProtocol.TBinaryProtocol(transport)
+        client = FileService.Client(protocol)
+
+        transport.open()
+        result = client.checkFiles()
+        transport.close()
+        return result
+
     def run(self):
         terminate = False
 
         while not terminate:
-            option_str = "Choose your option: 1.read 2.write 3.terminate: "
+            option_str = "Choose your option: 1.read 2.write 3.show_files 4.terminate: "
             option = input(option_str)
 
             if 'read' in option or '1' in option:
@@ -89,80 +105,20 @@ class Client:
             elif 'write' in option or '2' in option:
                 filename = input("Name of file to write: ")
                 content = input("Content to write: ")
-                self.write(filename, content)
+                print(self.write(filename, content))
+            
+            elif 'show' in option or '3' in option:
+                result = self.showFiles()
+                for lst in result:
+                    print(lst)
 
-            elif 'termiate' in option or '3' in option:
+            elif 'termiate' in option or '4' in option:
                 terminate = True
-        
-    def read_test(self):
-        filename = "file1"
-        print("id: {}, content:{}".format(self.config['id'], self.read(filename)))
-
-    def write_test(self):
-        filename = "file1"
-        content = "test" + self.config['id']
-        print("id: {}, content:{}".format(self.config['id'], self.write(filename, content)))
-    
-    def multiple_test(self):
-        self.write_test()
-        self.write_test()
-        self.read_test()
-        self.write_test()
-        self.read_test()
-        self.write_test()
-        self.write_test()
-        self.write_test()
-        self.read_test()
-        self.read_test()
-        self.read_test()
-        self.read_test()
-
-    def reading_heavy(self):
-        for i in range(10):
-            self.read_test()
-
-    def writing_heavy(self):
-        for i in range(10):
-            self.write_test()
-
-def test():
-    client0 = Client('dfs_config.json', "0")
-    client1 = Client('dfs_config.json', "1")
-    client2 = Client('dfs_config.json', "2")
-    
-    th1 = Thread(target=client0.multiple_test, args=())
-    th2 = Thread(target=client1.multiple_test, args=())
-    th3 = Thread(target=client2.multiple_test, args=())
-    th_lst = [th1, th2, th3]
-
-    start = time.time()
-    for th in th_lst:
-        th.start()
-
-    for th in th_lst:
-        th.join()
-    end = time.time()
-    print("Elapsed: {}".format(end - start))
-    
-    # th1 = Thread(target=client0.write_test, args=())
-    # th2 = Thread(target=client1.write_test, args=())
-    # th3 = Thread(target=client2.read_test, args=())
-
-    # th1.start()
-    # th1.join()
-
-    # th1.start()
-    # time.sleep(0.01)
-    # th2.start()
-    # time.sleep(0.01)
-    # th3.start()
-
-    # th1.join()
-    # th2.join()
-    # th3.join()
 
 if __name__ == '__main__':
-    test()
-    # id = sys.argv[1]
-    # client = Client('dfs_config.json', id)
-    # client.run()
+    id = sys.argv[1]
+    config_file = 'Config_Files/dfs_config.json'
+    if len(sys.argv) == 2:
+        config_file = sys.argv[2]
+    client = Client(id, config_file)
+    client.run()

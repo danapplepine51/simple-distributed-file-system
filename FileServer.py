@@ -1,4 +1,6 @@
 from collections import defaultdict
+from distutils.command.config import config
+from readline import read_init_file
 from threading import Lock, Thread
 from queue import Queue
 
@@ -7,7 +9,7 @@ import sys
 import json
 import random
 import os
-import time
+from typing import List
 
 sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
 
@@ -42,13 +44,13 @@ def readConfig(filename, id):
 
 
 class Server:
-    def __init__(self, config_filename, id) -> None:
+    def __init__(self, id, config_filename) -> None:
         self.config = readConfig(config_filename, id)
         self.ip = self.config["ip"]
         self.port = self.config["port"]
         self.id = self.config["id"]
         self.ip_coord = self.config['list_server'][0]['ip']
-        self.port_coord = self.config['list_server'][0]['port']
+        self.port_coord = int(self.config['list_server'][0]['port'])
         self.is_coord = self.id == '0'
         self.num_read_quorum = self.config['read_quorum']
         self.num_write_quorum = self.config['write_quorum']
@@ -86,7 +88,6 @@ class Server:
 
             return content
     
-
     def write(self, filename, content, client_id) -> bool:
         if self.is_coord:
             succ = self.requestCoord(filename, content, 'w', client_id)
@@ -103,6 +104,23 @@ class Server:
 
             return succ
 
+    def checkFiles(self) -> List[List[str]]:
+        result = []
+        for server in self.list_server:
+            if server['ip'] == self.ip and server['port'] == self.port:
+                msg = self.readFilesList()
+                result.append(msg)
+            else:
+                transport = TSocket.TSocket(server['ip'], server['port'])
+                transport = TTransport.TBufferedTransport(transport)
+                protocol = TBinaryProtocol.TBinaryProtocol(transport)
+                client = FileService.Client(protocol)
+
+                transport.open()
+                msg = client.readFilesList()
+                result.append(msg)
+                transport.close()
+        return result
 
     ###################################
     ######### Helper Function #########
@@ -117,6 +135,14 @@ class Server:
             version = -1
         return version
 
+    def readFilesList(self) -> List[str]:
+        result = [self.id]
+        for file in os.listdir(self.dfs_path):
+            if os.path.isfile(os.path.join(self.dfs_path, file)):
+                version = str(self.readVersion(file))
+                result.append(file)
+                result.append(version)
+        return result
 
     ####################################
     ####### Coordinator Function #######
@@ -144,10 +170,10 @@ class Server:
                     break
 
                 if client_id == self.request_queue_by_file[filename].queue[0][2]:
-                    print(self.request_queue_by_file[filename].queue)
+                    # print(self.request_queue_by_file[filename].queue)
                     self.file_lock[filename].acquire()
                     (content, op, _) = self.request_queue_by_file[filename].get()
-                    print("acquired by: {} Client:{}".format(content, client_id))
+                    # print("acquired by: {} Client:{}".format(content, client_id))
                     if op == 'r':
                         result = self.readCoord(filename)
                         self.file_lock[filename].release()
@@ -155,7 +181,7 @@ class Server:
                     elif op == 'w':
                         result = self.writeCoord(filename, content)
                         self.file_lock[filename].release()
-                        print("write release() by: {} Client:{}".format(content, client_id))
+                        # print("write release() by: {} Client:{}".format(content, client_id))
                         return result
                     else:
                         return "Error"                    
@@ -172,13 +198,13 @@ class Server:
                 result = self.writeCoord(filename, content)
                 # time.sleep(30)
                 self.file_lock[filename].release()
-                print("read release() by: {} Client:{}".format(content, client_id))
+                # print("write release() by: {} Client:{}".format(content, client_id))
                 return result        
             else:
                 return "Error"
 
         # print("Shouldn't print")
-        return "False"
+        return "Error"
 
     def readCoord(self, filename) -> str:
         server_list = random.sample(self.list_server, k=self.num_write_quorum)
@@ -232,10 +258,6 @@ class Server:
             if server['ip'] == self.ip and server['port'] == self.port:
                 current_version = max(self.readVersion(filename), current_version)     
             else:
-                # filepath = os.path.join('DFS_Dir/' + server['id'], filename)
-                # if filepath not in self.file_lock:
-                #     self.file_lock[filepath] = Lock()
-                # self.file_lock[filepath].acquire()
                 transport = TSocket.TSocket(server['ip'], server['port'])
                 transport = TTransport.TBufferedTransport(transport)
                 protocol = TBinaryProtocol.TBinaryProtocol(transport)
@@ -284,26 +306,21 @@ class Server:
         with open(filepath, 'w') as file:
             file.write(str(version) + '\n')
             file.write(content)
-        return True
+        return "Success!"
 
 def test():
 
     th_lst = []
     for i in range(7):
-        th = Thread(target=main, args=(str(i)))
+        th = Thread(target=main, args=(str(i), 'Config_Files/dfs_config.json'))
         th.start()
         th_lst.append(th)
 
     for th in th_lst:
         th.join()
-    # th2 = Thread(target=main, args=("1"))
-    # th1.start()
-    # th2.start()
-    # th1.join()
-    # th2.join()
 
-def main(id="0"):
-    handler = Server('dfs_config.json', id)
+def main(id, config_file='Config_Files/dfs_config.json'):
+    handler = Server(id, config_file)
     processor = FileService.Processor(handler)
     transport = TSocket.TServerSocket(host=None, port=handler.port)
     tfactory = TTransport.TBufferedTransportFactory()
@@ -325,5 +342,7 @@ def main(id="0"):
     print('done.')
 
 if __name__ == '__main__':
-    id = sys.argv[1]
+    # id = sys.argv[1]
+    # config_file = sys.argv[2]
+    # main(id, config_file)
     test()

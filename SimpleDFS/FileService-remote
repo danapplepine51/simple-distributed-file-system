@@ -24,14 +24,16 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('Usage: ' + sys.argv[0] + ' [-h host[:port]] [-u url] [-f[ramed]] [-s[sl]] [-novalidate] [-ca_certs certs] [-keyfile keyfile] [-certfile certfile] function [arg1 [arg2...]]')
     print('')
     print('Functions:')
-    print('  string readQuorum(string filename)')
-    print('  bool writeQuorum(string filename, string content, i32 version)')
     print('  i32 readVersion(string filename)')
+    print('   readFilesList()')
+    print('  string readQuorum(string filename)')
+    print('  string writeQuorum(string filename, string content, i32 version)')
     print('  string readCoord(string filename)')
-    print('  bool writeCoord(string filename, string content)')
-    print('  string read(string filename, string client_id)')
-    print('  bool write(string filename, string content, string client_id)')
+    print('  string writeCoord(string filename, string content)')
     print('  string requestCoord(string filename, string content, string op, string client_id)')
+    print('   checkFiles()')
+    print('  string read(string filename, string client_id)')
+    print('  string write(string filename, string content, string client_id)')
     print('')
     sys.exit(0)
 
@@ -111,7 +113,19 @@ protocol = TBinaryProtocol(transport)
 client = FileService.Client(protocol)
 transport.open()
 
-if cmd == 'readQuorum':
+if cmd == 'readVersion':
+    if len(args) != 1:
+        print('readVersion requires 1 args')
+        sys.exit(1)
+    pp.pprint(client.readVersion(args[0],))
+
+elif cmd == 'readFilesList':
+    if len(args) != 0:
+        print('readFilesList requires 0 args')
+        sys.exit(1)
+    pp.pprint(client.readFilesList())
+
+elif cmd == 'readQuorum':
     if len(args) != 1:
         print('readQuorum requires 1 args')
         sys.exit(1)
@@ -122,12 +136,6 @@ elif cmd == 'writeQuorum':
         print('writeQuorum requires 3 args')
         sys.exit(1)
     pp.pprint(client.writeQuorum(args[0], args[1], eval(args[2]),))
-
-elif cmd == 'readVersion':
-    if len(args) != 1:
-        print('readVersion requires 1 args')
-        sys.exit(1)
-    pp.pprint(client.readVersion(args[0],))
 
 elif cmd == 'readCoord':
     if len(args) != 1:
@@ -141,6 +149,18 @@ elif cmd == 'writeCoord':
         sys.exit(1)
     pp.pprint(client.writeCoord(args[0], args[1],))
 
+elif cmd == 'requestCoord':
+    if len(args) != 4:
+        print('requestCoord requires 4 args')
+        sys.exit(1)
+    pp.pprint(client.requestCoord(args[0], args[1], args[2], args[3],))
+
+elif cmd == 'checkFiles':
+    if len(args) != 0:
+        print('checkFiles requires 0 args')
+        sys.exit(1)
+    pp.pprint(client.checkFiles())
+
 elif cmd == 'read':
     if len(args) != 2:
         print('read requires 2 args')
@@ -152,12 +172,6 @@ elif cmd == 'write':
         print('write requires 3 args')
         sys.exit(1)
     pp.pprint(client.write(args[0], args[1], args[2],))
-
-elif cmd == 'requestCoord':
-    if len(args) != 4:
-        print('requestCoord requires 4 args')
-        sys.exit(1)
-    pp.pprint(client.requestCoord(args[0], args[1], args[2], args[3],))
 
 else:
     print('Unrecognized method %s' % cmd)

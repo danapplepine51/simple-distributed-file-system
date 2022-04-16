@@ -1,0 +1,64 @@
+{
+    "num_server": 7,
+    "read_quorum": 2,
+    "write_quorum": 6,
+
+    "client":
+    {
+        "0": {
+            "ip": "localhost",
+            "port": 9600
+        },
+        "1": {
+            "ip": "localhost",
+            "port": 9601
+        },
+        "2": {
+            "ip": "localhost",
+            "port": 9602
+        },
+        "3": {
+            "ip": "localhost",
+            "port": 9603
+        }
+    },
+    
+    "server":
+    {
+        "0": {
+            "ip": "localhost",
+            "port": 9500,
+            "id": "0"
+        },
+        "1": {
+            "ip": "localhost",
+            "port": 9501,
+            "id": "1"
+        },
+        "2": {
+            "ip": "localhost",
+            "port": 9502,
+            "id": "2"
+        },
+        "3": {
+            "ip": "localhost",
+            "port": 9503,
+            "id": "3"
+        },
+        "4": {
+            "ip": "localhost",
+            "port": 9504,
+            "id": "4"
+        },
+        "5": {
+            "ip": "localhost",
+            "port": 9505,
+            "id": "5"
+        },
+        "6": {
+            "ip": "localhost",
+            "port": 9506,
+            "id": "6"
+        }
+    }
+}
