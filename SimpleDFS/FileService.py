@@ -754,8 +754,8 @@ class writeQuorum_args(object):
                 else:
                     iprot.skip(ftype)
             elif fid == 3:
-                if ftype == TType.STRING:
-                    self.version = iprot.readString().decode('utf-8') if sys.version_info[0] == 2 else iprot.readString()
+                if ftype == TType.I32:
+                    self.version = iprot.readI32()
                 else:
                     iprot.skip(ftype)
             else:
@@ -777,8 +777,8 @@ class writeQuorum_args(object):
             oprot.writeString(self.content.encode('utf-8') if sys.version_info[0] == 2 else self.content)
             oprot.writeFieldEnd()
         if self.version is not None:
-            oprot.writeFieldBegin('version', TType.STRING, 3)
-            oprot.writeString(self.version.encode('utf-8') if sys.version_info[0] == 2 else self.version)
+            oprot.writeFieldBegin('version', TType.I32, 3)
+            oprot.writeI32(self.version)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -801,7 +801,7 @@ writeQuorum_args.thrift_spec = (
     None,  # 0
     (1, TType.STRING, 'filename', 'UTF8', None, ),  # 1
     (2, TType.STRING, 'content', 'UTF8', None, ),  # 2
-    (3, TType.STRING, 'version', 'UTF8', None, ),  # 3
+    (3, TType.I32, 'version', None, None, ),  # 3
 )
 
 

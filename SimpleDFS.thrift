@@ -1,7 +1,7 @@
 service FileService {
 
    string readQuorum(1:string filename),
-   bool writeQuorum(1:string filename, 2:string content, 3:string version),
+   bool writeQuorum(1:string filename, 2:string content, 3:i32 version),
 
    i32 readVersion(1:string filename),
 

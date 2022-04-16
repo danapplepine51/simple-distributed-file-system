@@ -25,7 +25,7 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('')
     print('Functions:')
     print('  string readQuorum(string filename)')
-    print('  bool writeQuorum(string filename, string content, string version)')
+    print('  bool writeQuorum(string filename, string content, i32 version)')
     print('  i32 readVersion(string filename)')
     print('  string readCoord(string filename)')
     print('  bool writeCoord(string filename, string content)')
@@ -121,7 +121,7 @@ elif cmd == 'writeQuorum':
     if len(args) != 3:
         print('writeQuorum requires 3 args')
         sys.exit(1)
-    pp.pprint(client.writeQuorum(args[0], args[1], args[2],))
+    pp.pprint(client.writeQuorum(args[0], args[1], eval(args[2]),))
 
 elif cmd == 'readVersion':
     if len(args) != 1:

@@ -1,6 +1,5 @@
 from collections import defaultdict
-from threading import Lock
-import threading
+from threading import Lock, Thread
 from queue import Queue
 
 import glob
@@ -32,7 +31,9 @@ def readConfig(filename, id):
         config["num_server"] = json_data["num_server"]
 
         server_list = []
-        for server_id in json_data['server']:
+        for id, server_id in enumerate(json_data['server']):
+            if id >= config["num_server"]:
+                break
             server_list.append(json_data['server'][server_id])
 
         config["list_server"] = server_list
@@ -58,12 +59,12 @@ class Server:
         if not isExist:
             os.makedirs(self.dfs_path)
 
+        self.list_server = self.config['list_server']
+        # print(self.list_server)
         ###### Coordinator Only ######
         if self.is_coord:
-            self.list_server = self.config['list_server']
-
-        self.request_queue_by_file = defaultdict(Queue)
-        self.file_lock = defaultdict(Lock)
+            self.request_queue_by_file = defaultdict(Queue)
+            self.file_lock = defaultdict(Lock)
 
 
     #####################################
@@ -143,10 +144,10 @@ class Server:
                     break
 
                 if client_id == self.request_queue_by_file[filename].queue[0][2]:
-                    # print(self.request_queue_by_file[filename].queue)
+                    print(self.request_queue_by_file[filename].queue)
                     self.file_lock[filename].acquire()
                     (content, op, _) = self.request_queue_by_file[filename].get()
-                    # print("acquired by: {} Client:{}".format(content, client_id))
+                    print("acquired by: {} Client:{}".format(content, client_id))
                     if op == 'r':
                         result = self.readCoord(filename)
                         self.file_lock[filename].release()
@@ -154,23 +155,24 @@ class Server:
                     elif op == 'w':
                         result = self.writeCoord(filename, content)
                         self.file_lock[filename].release()
-                        # print("write release() by: {} Client:{}".format(content, client_id))
+                        print("write release() by: {} Client:{}".format(content, client_id))
                         return result
                     else:
                         return "Error"                    
         else:
-            self.file_lock[filename].acquire()
             if op == 'r':
+                # self.file_lock[filename].acquire()
                 result = self.readCoord(filename)
-                self.file_lock[filename].release()
+                # self.file_lock[filename].release()
                 # print("read release() by: {} Client:{}".format(content, client_id))
                 return result
                 
             elif op == 'w':
+                self.file_lock[filename].acquire()
                 result = self.writeCoord(filename, content)
                 # time.sleep(30)
                 self.file_lock[filename].release()
-                # print("read release() by: {} Client:{}".format(content, client_id))
+                print("read release() by: {} Client:{}".format(content, client_id))
                 return result        
             else:
                 return "Error"
@@ -179,8 +181,8 @@ class Server:
         return "False"
 
     def readCoord(self, filename) -> str:
-        # server_list = random.choices(self.list_server, k=self.num_write_quorum)
-        server_list = [self.list_server[0]]
+        server_list = random.sample(self.list_server, k=self.num_write_quorum)
+        # server_list = [self.list_server[0]]
         current_version = -1
         recent_node_ip = ""
         recent_node_port = -1
@@ -223,8 +225,8 @@ class Server:
             return content
     
     def writeCoord(self, filename, content) -> bool:
-        # server_list = random.choices(self.list_server, k=self.num_write_quorum)
-        server_list = [self.list_server[0]]
+        server_list = random.sample(self.list_server, k=self.num_write_quorum)
+        # server_list = [self.list_server[0]]
         current_version = -1
         for server in server_list:
             if server['ip'] == self.ip and server['port'] == self.port:
@@ -284,9 +286,24 @@ class Server:
             file.write(content)
         return True
 
+def test():
 
-def main():
-    handler = Server('dfs_config.json', "0")
+    th_lst = []
+    for i in range(7):
+        th = Thread(target=main, args=(str(i)))
+        th.start()
+        th_lst.append(th)
+
+    for th in th_lst:
+        th.join()
+    # th2 = Thread(target=main, args=("1"))
+    # th1.start()
+    # th2.start()
+    # th1.join()
+    # th2.join()
+
+def main(id="0"):
+    handler = Server('dfs_config.json', id)
     processor = FileService.Processor(handler)
     transport = TSocket.TServerSocket(host=None, port=handler.port)
     tfactory = TTransport.TBufferedTransportFactory()
@@ -308,4 +325,5 @@ def main():
     print('done.')
 
 if __name__ == '__main__':
-    main()
+    id = sys.argv[1]
+    test()

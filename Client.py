@@ -1,8 +1,10 @@
+from threading import Thread
 from typing import DefaultDict
 import sys
 import glob
 import json
 import random
+import time
 
 sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
 
@@ -25,7 +27,9 @@ def readConfig(filename, id):
         config["num_server"] = json_data["num_server"]
 
         server_list = []
-        for server_id in json_data['server']:
+        for id, server_id in enumerate(json_data['server']):
+            if id >= config["num_server"]:
+                break
             server_list.append(json_data['server'][server_id])
 
         config["list_server"] = server_list
@@ -90,9 +94,75 @@ class Client:
             elif 'termiate' in option or '3' in option:
                 terminate = True
         
-        return
+    def read_test(self):
+        filename = "file1"
+        print("id: {}, content:{}".format(self.config['id'], self.read(filename)))
+
+    def write_test(self):
+        filename = "file1"
+        content = "test" + self.config['id']
+        print("id: {}, content:{}".format(self.config['id'], self.write(filename, content)))
+    
+    def multiple_test(self):
+        self.write_test()
+        self.write_test()
+        self.read_test()
+        self.write_test()
+        self.read_test()
+        self.write_test()
+        self.write_test()
+        self.write_test()
+        self.read_test()
+        self.read_test()
+        self.read_test()
+        self.read_test()
+
+    def reading_heavy(self):
+        for i in range(10):
+            self.read_test()
+
+    def writing_heavy(self):
+        for i in range(10):
+            self.write_test()
+
+def test():
+    client0 = Client('dfs_config.json', "0")
+    client1 = Client('dfs_config.json', "1")
+    client2 = Client('dfs_config.json', "2")
+    
+    th1 = Thread(target=client0.multiple_test, args=())
+    th2 = Thread(target=client1.multiple_test, args=())
+    th3 = Thread(target=client2.multiple_test, args=())
+    th_lst = [th1, th2, th3]
+
+    start = time.time()
+    for th in th_lst:
+        th.start()
+
+    for th in th_lst:
+        th.join()
+    end = time.time()
+    print("Elapsed: {}".format(end - start))
+    
+    # th1 = Thread(target=client0.write_test, args=())
+    # th2 = Thread(target=client1.write_test, args=())
+    # th3 = Thread(target=client2.read_test, args=())
+
+    # th1.start()
+    # th1.join()
+
+    # th1.start()
+    # time.sleep(0.01)
+    # th2.start()
+    # time.sleep(0.01)
+    # th3.start()
+
+    # th1.join()
+    # th2.join()
+    # th3.join()
 
 if __name__ == '__main__':
-    id = sys.argv[1]
-    client = Client('dfs_config.json', id)
-    client.run()
+    test()
+    # id = sys.argv[1]
+    # client = Client('dfs_config.json', id)
+    # client.run()

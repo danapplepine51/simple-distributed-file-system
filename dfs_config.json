@@ -1,7 +1,7 @@
 {
     "num_server": 7,
-    "read_quorum": 4,
-    "write_quorum": 4,
+    "read_quorum": 2,
+    "write_quorum": 6,
 
     "client":
     {
