@@ -16,6 +16,10 @@
         "2": {
             "ip": "localhost",
             "port": 9602
+        },
+        "3": {
+            "ip": "localhost",
+            "port": 9603
         }
     },
     

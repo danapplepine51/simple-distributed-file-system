@@ -69,9 +69,9 @@ class Server:
     #####################################
     ###### Client Request Function ######
     #####################################
-    def read(self, filename) -> str:
+    def read(self, filename, client_id) -> str:
         if self.is_coord:
-            content = self.requestCoord(filename, None, 'r')
+            content = self.requestCoord(filename, None, 'r', client_id)
             return content
         else:
             transport = TSocket.TSocket(self.ip_coord, self.port_coord)
@@ -80,15 +80,15 @@ class Server:
             client = FileService.Client(protocol)
 
             transport.open()
-            content = client.requestCoord(filename, None, 'r')
+            content = client.requestCoord(filename, None, 'r', client_id)
             transport.close()
 
             return content
     
 
-    def write(self, filename, content) -> bool:
+    def write(self, filename, content, client_id) -> bool:
         if self.is_coord:
-            succ = self.requestCoord(filename, content, 'w')
+            succ = self.requestCoord(filename, content, 'w', client_id)
             return succ
         else:
             transport = TSocket.TSocket(self.ip_coord, self.port_coord)
@@ -97,7 +97,7 @@ class Server:
             client = FileService.Client(protocol)
 
             transport.open()
-            succ = client.requestCoord(filename, content, 'w')
+            succ = client.requestCoord(filename, content, 'w', client_id)
             transport.close()
 
             return succ
@@ -120,7 +120,7 @@ class Server:
     ####################################
     ####### Coordinator Function #######
     ####################################
-    def requestCoord(self, filename, content, op) -> str:
+    def requestCoord(self, filename, content, op, client_id) -> str:
         if filename not in self.file_lock:
             self.file_lock[filename] = Lock()
 
@@ -131,44 +131,52 @@ class Server:
 
         # Locked. Put to queue
         if self.file_lock[filename].locked():
-            self.request_queue_by_file[filename].put((content, op, threading.currentThread().ident))
+            self.request_queue_by_file[filename].put((content, op, client_id))
 
             while not self.request_queue_by_file[filename].empty():
                 # Busy waiting???... Should have better idea...
                 while self.file_lock[filename].locked():                    
                     continue
-                
+
                 if self.request_queue_by_file[filename].empty():
+                    #exit()
                     break
 
-                if threading.currentThread().ident == self.request_queue_by_file[filename].queue[0][2]:
-                    print(self.request_queue_by_file[filename].queue)
+                if client_id == self.request_queue_by_file[filename].queue[0][2]:
+                    # print(self.request_queue_by_file[filename].queue)
                     self.file_lock[filename].acquire()
                     (content, op, _) = self.request_queue_by_file[filename].get()
-                    print("acquired by: {} {}".format(content, threading.current_thread().ident))
+                    # print("acquired by: {} Client:{}".format(content, client_id))
                     if op == 'r':
                         result = self.readCoord(filename)
+                        self.file_lock[filename].release()
+                        return result
                     elif op == 'w':
                         result = self.writeCoord(filename, content)
+                        self.file_lock[filename].release()
+                        # print("write release() by: {} Client:{}".format(content, client_id))
+                        return result
                     else:
-                        return "Error"
-
-                    self.file_lock[filename].release()
-                    print("release() by: {} {}".format(content, threading.current_thread().ident))
+                        return "Error"                    
         else:
             self.file_lock[filename].acquire()
             if op == 'r':
                 result = self.readCoord(filename)
+                self.file_lock[filename].release()
+                # print("read release() by: {} Client:{}".format(content, client_id))
+                return result
                 
             elif op == 'w':
                 result = self.writeCoord(filename, content)
-                time.sleep(30)
+                # time.sleep(30)
+                self.file_lock[filename].release()
+                # print("read release() by: {} Client:{}".format(content, client_id))
+                return result        
             else:
                 return "Error"
-            self.file_lock[filename].release()
 
-        print("return value:{}".format(result))
-        return result
+        # print("Shouldn't print")
+        return "False"
 
     def readCoord(self, filename) -> str:
         # server_list = random.choices(self.list_server, k=self.num_write_quorum)

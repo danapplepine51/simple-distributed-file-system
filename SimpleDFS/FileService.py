@@ -62,29 +62,32 @@ class Iface(object):
         """
         pass
 
-    def read(self, filename):
+    def read(self, filename, client_id):
         """
         Parameters:
          - filename
+         - client_id
 
         """
         pass
 
-    def write(self, filename, content):
+    def write(self, filename, content, client_id):
         """
         Parameters:
          - filename
          - content
+         - client_id
 
         """
         pass
 
-    def requestCoord(self, filename, content, op):
+    def requestCoord(self, filename, content, op, client_id):
         """
         Parameters:
          - filename
          - content
          - op
+         - client_id
 
         """
         pass
@@ -263,19 +266,21 @@ class Client(Iface):
             return result.success
         raise TApplicationException(TApplicationException.MISSING_RESULT, "writeCoord failed: unknown result")
 
-    def read(self, filename):
+    def read(self, filename, client_id):
         """
         Parameters:
          - filename
+         - client_id
 
         """
-        self.send_read(filename)
+        self.send_read(filename, client_id)
         return self.recv_read()
 
-    def send_read(self, filename):
+    def send_read(self, filename, client_id):
         self._oprot.writeMessageBegin('read', TMessageType.CALL, self._seqid)
         args = read_args()
         args.filename = filename
+        args.client_id = client_id
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -295,21 +300,23 @@ class Client(Iface):
             return result.success
         raise TApplicationException(TApplicationException.MISSING_RESULT, "read failed: unknown result")
 
-    def write(self, filename, content):
+    def write(self, filename, content, client_id):
         """
         Parameters:
          - filename
          - content
+         - client_id
 
         """
-        self.send_write(filename, content)
+        self.send_write(filename, content, client_id)
         return self.recv_write()
 
-    def send_write(self, filename, content):
+    def send_write(self, filename, content, client_id):
         self._oprot.writeMessageBegin('write', TMessageType.CALL, self._seqid)
         args = write_args()
         args.filename = filename
         args.content = content
+        args.client_id = client_id
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -329,23 +336,25 @@ class Client(Iface):
             return result.success
         raise TApplicationException(TApplicationException.MISSING_RESULT, "write failed: unknown result")
 
-    def requestCoord(self, filename, content, op):
+    def requestCoord(self, filename, content, op, client_id):
         """
         Parameters:
          - filename
          - content
          - op
+         - client_id
 
         """
-        self.send_requestCoord(filename, content, op)
+        self.send_requestCoord(filename, content, op, client_id)
         return self.recv_requestCoord()
 
-    def send_requestCoord(self, filename, content, op):
+    def send_requestCoord(self, filename, content, op, client_id):
         self._oprot.writeMessageBegin('requestCoord', TMessageType.CALL, self._seqid)
         args = requestCoord_args()
         args.filename = filename
         args.content = content
         args.op = op
+        args.client_id = client_id
         args.write(self._oprot)
         self._oprot.writeMessageEnd()
         self._oprot.trans.flush()
@@ -521,7 +530,7 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = read_result()
         try:
-            result.success = self._handler.read(args.filename)
+            result.success = self._handler.read(args.filename, args.client_id)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
@@ -544,7 +553,7 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = write_result()
         try:
-            result.success = self._handler.write(args.filename, args.content)
+            result.success = self._handler.write(args.filename, args.content, args.client_id)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
@@ -567,7 +576,7 @@ class Processor(Iface, TProcessor):
         iprot.readMessageEnd()
         result = requestCoord_result()
         try:
-            result.success = self._handler.requestCoord(args.filename, args.content, args.op)
+            result.success = self._handler.requestCoord(args.filename, args.content, args.op, args.client_id)
             msg_type = TMessageType.REPLY
         except TTransport.TTransportException:
             raise
@@ -1242,12 +1251,14 @@ class read_args(object):
     """
     Attributes:
      - filename
+     - client_id
 
     """
 
 
-    def __init__(self, filename=None,):
+    def __init__(self, filename=None, client_id=None,):
         self.filename = filename
+        self.client_id = client_id
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -1263,6 +1274,11 @@ class read_args(object):
                     self.filename = iprot.readString().decode('utf-8') if sys.version_info[0] == 2 else iprot.readString()
                 else:
                     iprot.skip(ftype)
+            elif fid == 2:
+                if ftype == TType.STRING:
+                    self.client_id = iprot.readString().decode('utf-8') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -1276,6 +1292,10 @@ class read_args(object):
         if self.filename is not None:
             oprot.writeFieldBegin('filename', TType.STRING, 1)
             oprot.writeString(self.filename.encode('utf-8') if sys.version_info[0] == 2 else self.filename)
+            oprot.writeFieldEnd()
+        if self.client_id is not None:
+            oprot.writeFieldBegin('client_id', TType.STRING, 2)
+            oprot.writeString(self.client_id.encode('utf-8') if sys.version_info[0] == 2 else self.client_id)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -1297,6 +1317,7 @@ all_structs.append(read_args)
 read_args.thrift_spec = (
     None,  # 0
     (1, TType.STRING, 'filename', 'UTF8', None, ),  # 1
+    (2, TType.STRING, 'client_id', 'UTF8', None, ),  # 2
 )
 
 
@@ -1366,13 +1387,15 @@ class write_args(object):
     Attributes:
      - filename
      - content
+     - client_id
 
     """
 
 
-    def __init__(self, filename=None, content=None,):
+    def __init__(self, filename=None, content=None, client_id=None,):
         self.filename = filename
         self.content = content
+        self.client_id = client_id
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -1393,6 +1416,11 @@ class write_args(object):
                     self.content = iprot.readString().decode('utf-8') if sys.version_info[0] == 2 else iprot.readString()
                 else:
                     iprot.skip(ftype)
+            elif fid == 3:
+                if ftype == TType.STRING:
+                    self.client_id = iprot.readString().decode('utf-8') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -1410,6 +1438,10 @@ class write_args(object):
         if self.content is not None:
             oprot.writeFieldBegin('content', TType.STRING, 2)
             oprot.writeString(self.content.encode('utf-8') if sys.version_info[0] == 2 else self.content)
+            oprot.writeFieldEnd()
+        if self.client_id is not None:
+            oprot.writeFieldBegin('client_id', TType.STRING, 3)
+            oprot.writeString(self.client_id.encode('utf-8') if sys.version_info[0] == 2 else self.client_id)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -1432,6 +1464,7 @@ write_args.thrift_spec = (
     None,  # 0
     (1, TType.STRING, 'filename', 'UTF8', None, ),  # 1
     (2, TType.STRING, 'content', 'UTF8', None, ),  # 2
+    (3, TType.STRING, 'client_id', 'UTF8', None, ),  # 3
 )
 
 
@@ -1502,14 +1535,16 @@ class requestCoord_args(object):
      - filename
      - content
      - op
+     - client_id
 
     """
 
 
-    def __init__(self, filename=None, content=None, op=None,):
+    def __init__(self, filename=None, content=None, op=None, client_id=None,):
         self.filename = filename
         self.content = content
         self.op = op
+        self.client_id = client_id
 
     def read(self, iprot):
         if iprot._fast_decode is not None and isinstance(iprot.trans, TTransport.CReadableTransport) and self.thrift_spec is not None:
@@ -1535,6 +1570,11 @@ class requestCoord_args(object):
                     self.op = iprot.readString().decode('utf-8') if sys.version_info[0] == 2 else iprot.readString()
                 else:
                     iprot.skip(ftype)
+            elif fid == 4:
+                if ftype == TType.STRING:
+                    self.client_id = iprot.readString().decode('utf-8') if sys.version_info[0] == 2 else iprot.readString()
+                else:
+                    iprot.skip(ftype)
             else:
                 iprot.skip(ftype)
             iprot.readFieldEnd()
@@ -1556,6 +1596,10 @@ class requestCoord_args(object):
         if self.op is not None:
             oprot.writeFieldBegin('op', TType.STRING, 3)
             oprot.writeString(self.op.encode('utf-8') if sys.version_info[0] == 2 else self.op)
+            oprot.writeFieldEnd()
+        if self.client_id is not None:
+            oprot.writeFieldBegin('client_id', TType.STRING, 4)
+            oprot.writeString(self.client_id.encode('utf-8') if sys.version_info[0] == 2 else self.client_id)
             oprot.writeFieldEnd()
         oprot.writeFieldStop()
         oprot.writeStructEnd()
@@ -1579,6 +1623,7 @@ requestCoord_args.thrift_spec = (
     (1, TType.STRING, 'filename', 'UTF8', None, ),  # 1
     (2, TType.STRING, 'content', 'UTF8', None, ),  # 2
     (3, TType.STRING, 'op', 'UTF8', None, ),  # 3
+    (4, TType.STRING, 'client_id', 'UTF8', None, ),  # 4
 )
 
 

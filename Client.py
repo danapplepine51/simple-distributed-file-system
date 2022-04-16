@@ -50,7 +50,7 @@ class Client:
         client = FileService.Client(protocol)
 
         transport.open()
-        content = client.read(filename)
+        content = client.read(filename, self.config['id'])
         transport.close()
         return content
 
@@ -66,7 +66,7 @@ class Client:
         client = FileService.Client(protocol)
 
         transport.open()
-        succ = client.write(filename, content)
+        succ = client.write(filename, content, self.config['id'])
         transport.close()
         return succ
 
@@ -93,5 +93,6 @@ class Client:
         return
 
 if __name__ == '__main__':
-    client = Client('dfs_config.json', '1')
+    id = sys.argv[1]
+    client = Client('dfs_config.json', id)
     client.run()

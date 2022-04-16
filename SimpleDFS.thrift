@@ -8,8 +8,8 @@ service FileService {
    string readCoord(1:string filename),
    bool writeCoord(1:string filename, 2:string content),
 
-   string read(1:string filename),
-   bool write(1:string filename, 2:string content),
+   string read(1:string filename, 2:string client_id),
+   bool write(1:string filename, 2:string content, 3:string client_id),
 
-   string requestCoord(1:string filename, 2:string content, 3:string op)
+   string requestCoord(1:string filename, 2:string content, 3:string op, 4:string client_id)
 }

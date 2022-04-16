@@ -29,9 +29,9 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('  i32 readVersion(string filename)')
     print('  string readCoord(string filename)')
     print('  bool writeCoord(string filename, string content)')
-    print('  string read(string filename)')
-    print('  bool write(string filename, string content)')
-    print('  string requestCoord(string filename, string content, string op)')
+    print('  string read(string filename, string client_id)')
+    print('  bool write(string filename, string content, string client_id)')
+    print('  string requestCoord(string filename, string content, string op, string client_id)')
     print('')
     sys.exit(0)
 
@@ -142,22 +142,22 @@ elif cmd == 'writeCoord':
     pp.pprint(client.writeCoord(args[0], args[1],))
 
 elif cmd == 'read':
-    if len(args) != 1:
-        print('read requires 1 args')
+    if len(args) != 2:
+        print('read requires 2 args')
         sys.exit(1)
-    pp.pprint(client.read(args[0],))
+    pp.pprint(client.read(args[0], args[1],))
 
 elif cmd == 'write':
-    if len(args) != 2:
-        print('write requires 2 args')
+    if len(args) != 3:
+        print('write requires 3 args')
         sys.exit(1)
-    pp.pprint(client.write(args[0], args[1],))
+    pp.pprint(client.write(args[0], args[1], args[2],))
 
 elif cmd == 'requestCoord':
-    if len(args) != 3:
-        print('requestCoord requires 3 args')
+    if len(args) != 4:
+        print('requestCoord requires 4 args')
         sys.exit(1)
-    pp.pprint(client.requestCoord(args[0], args[1], args[2],))
+    pp.pprint(client.requestCoord(args[0], args[1], args[2], args[3],))
 
 else:
     print('Unrecognized method %s' % cmd)
