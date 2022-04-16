@@ -1,6 +1,7 @@
 from collections import defaultdict
-from concurrent.futures import thread
 from threading import Lock
+import threading
+from queue import Queue
 
 import glob
 import sys
@@ -61,7 +62,7 @@ class Server:
         if self.is_coord:
             self.list_server = self.config['list_server']
 
-        self.request_queue = []
+        self.request_queue_by_file = defaultdict(Queue)
         self.file_lock = defaultdict(Lock)
 
 
@@ -70,7 +71,7 @@ class Server:
     #####################################
     def read(self, filename) -> str:
         if self.is_coord:
-            content = self.readCoord(filename)
+            content = self.requestCoord(filename, None, 'r')
             return content
         else:
             transport = TSocket.TSocket(self.ip_coord, self.port_coord)
@@ -79,7 +80,7 @@ class Server:
             client = FileService.Client(protocol)
 
             transport.open()
-            content = client.readCoord(filename)
+            content = client.requestCoord(filename, None, 'r')
             transport.close()
 
             return content
@@ -87,7 +88,7 @@ class Server:
 
     def write(self, filename, content) -> bool:
         if self.is_coord:
-            succ = self.writeCoord(filename, content)
+            succ = self.requestCoord(filename, content, 'w')
             return succ
         else:
             transport = TSocket.TSocket(self.ip_coord, self.port_coord)
@@ -96,7 +97,7 @@ class Server:
             client = FileService.Client(protocol)
 
             transport.open()
-            succ = client.writeCoord(filename, content)
+            succ = client.requestCoord(filename, content, 'w')
             transport.close()
 
             return succ
@@ -119,6 +120,56 @@ class Server:
     ####################################
     ####### Coordinator Function #######
     ####################################
+    def requestCoord(self, filename, content, op) -> str:
+        if filename not in self.file_lock:
+            self.file_lock[filename] = Lock()
+
+        if filename not in self.request_queue_by_file:
+            self.request_queue_by_file[filename] = Queue()
+        
+        result = ""
+
+        # Locked. Put to queue
+        if self.file_lock[filename].locked():
+            self.request_queue_by_file[filename].put((content, op, threading.currentThread().ident))
+
+            while not self.request_queue_by_file[filename].empty():
+                # Busy waiting???... Should have better idea...
+                while self.file_lock[filename].locked():                    
+                    continue
+                
+                if self.request_queue_by_file[filename].empty():
+                    break
+
+                if threading.currentThread().ident == self.request_queue_by_file[filename].queue[0][2]:
+                    print(self.request_queue_by_file[filename].queue)
+                    self.file_lock[filename].acquire()
+                    (content, op, _) = self.request_queue_by_file[filename].get()
+                    print("acquired by: {} {}".format(content, threading.current_thread().ident))
+                    if op == 'r':
+                        result = self.readCoord(filename)
+                    elif op == 'w':
+                        result = self.writeCoord(filename, content)
+                    else:
+                        return "Error"
+
+                    self.file_lock[filename].release()
+                    print("release() by: {} {}".format(content, threading.current_thread().ident))
+        else:
+            self.file_lock[filename].acquire()
+            if op == 'r':
+                result = self.readCoord(filename)
+                
+            elif op == 'w':
+                result = self.writeCoord(filename, content)
+                time.sleep(30)
+            else:
+                return "Error"
+            self.file_lock[filename].release()
+
+        print("return value:{}".format(result))
+        return result
+
     def readCoord(self, filename) -> str:
         # server_list = random.choices(self.list_server, k=self.num_write_quorum)
         server_list = [self.list_server[0]]
@@ -166,24 +217,10 @@ class Server:
     def writeCoord(self, filename, content) -> bool:
         # server_list = random.choices(self.list_server, k=self.num_write_quorum)
         server_list = [self.list_server[0]]
-        
         current_version = -1
         for server in server_list:
             if server['ip'] == self.ip and server['port'] == self.port:
-                filepath = os.path.join(self.dfs_path, filename)
-                if filepath not in self.file_lock:
-                    self.file_lock[filepath] = Lock()
-                
-                while self.file_lock[filepath].locked():
-                    continue
-
-                if not self.file_lock[filepath].locked():
-                    self.file_lock[filepath].acquire()
-                    time.sleep(10)
-                    current_version = max(self.readVersion(filename), current_version)
-                    self.file_lock[filepath].release()
-                
-                        
+                current_version = max(self.readVersion(filename), current_version)     
             else:
                 # filepath = os.path.join('DFS_Dir/' + server['id'], filename)
                 # if filepath not in self.file_lock:
@@ -197,10 +234,11 @@ class Server:
                 transport.open()
                 current_version = max(client.readVersion(filename), current_version)
                 transport.close()
-
+        
+        result = False
         for server in server_list:
             if server['ip'] == self.ip and server['port'] == self.port:
-                return self.writeQuorum(filename, content, current_version)
+                result = self.writeQuorum(filename, content, current_version)
             else:
                 transport = TSocket.TSocket(server['ip'], server['port'])
                 transport = TTransport.TBufferedTransport(transport)
@@ -208,10 +246,10 @@ class Server:
                 client = FileService.Client(protocol)
 
                 transport.open()
-                succ = client.writeQuorum(filename, content, current_version)
+                result = client.writeQuorum(filename, content, current_version)
                 transport.close()
-                return succ
-        return False
+        
+        return result
 
     #####################################
     ########## Quorum Function ##########

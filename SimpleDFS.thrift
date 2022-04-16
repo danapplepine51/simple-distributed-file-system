@@ -10,5 +10,6 @@ service FileService {
 
    string read(1:string filename),
    bool write(1:string filename, 2:string content),
-   
+
+   string requestCoord(1:string filename, 2:string content, 3:string op)
 }

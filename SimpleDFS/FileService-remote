@@ -31,6 +31,7 @@ if len(sys.argv) <= 1 or sys.argv[1] == '--help':
     print('  bool writeCoord(string filename, string content)')
     print('  string read(string filename)')
     print('  bool write(string filename, string content)')
+    print('  string requestCoord(string filename, string content, string op)')
     print('')
     sys.exit(0)
 
@@ -151,6 +152,12 @@ elif cmd == 'write':
         print('write requires 2 args')
         sys.exit(1)
     pp.pprint(client.write(args[0], args[1],))
+
+elif cmd == 'requestCoord':
+    if len(args) != 3:
+        print('requestCoord requires 3 args')
+        sys.exit(1)
+    pp.pprint(client.requestCoord(args[0], args[1], args[2],))
 
 else:
     print('Unrecognized method %s' % cmd)
