@@ -1,0 +1,1 @@
+ssh -t -n -f song0254@localhost  "csh -c ' setenv PROJ_PATH /project/song0254/csci5105/simple-distributed-file-system && cd /project/song0254/csci5105/simple-distributed-file-system &&  nohup python3 FileServer.py 0 Config_Files/dfs_config.json & '" > /dev/null

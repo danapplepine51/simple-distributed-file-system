@@ -1,0 +1,64 @@
+{
+    "num_server": 7,
+    "read_quorum": 4,
+    "write_quorum": 4,
+
+    "client":
+    {
+        "0": {
+            "ip": "localhost",
+            "port": 9600
+        },
+        "1": {
+            "ip": "localhost",
+            "port": 9601
+        },
+        "2": {
+            "ip": "localhost",
+            "port": 9602
+        },
+        "3": {
+            "ip": "localhost",
+            "port": 9603
+        }
+    },
+    
+    "server":
+    {
+        "0": {
+            "ip": "csel-kh4250-01.cselabs.umn.edu",
+            "port": 9500,
+            "id": "0"
+        },
+        "1": {
+            "ip": "csel-kh4250-02.cselabs.umn.edu",
+            "port": 9501,
+            "id": "1"
+        },
+        "2": {
+            "ip": "csel-kh4250-03.cselabs.umn.edu",
+            "port": 9502,
+            "id": "2"
+        },
+        "3": {
+            "ip": "csel-kh4250-04.cselabs.umn.edu",
+            "port": 9503,
+            "id": "3"
+        },
+        "4": {
+            "ip": "csel-kh4250-05.cselabs.umn.edu",
+            "port": 9504,
+            "id": "4"
+        },
+        "5": {
+            "ip": "csel-kh4250-06.cselabs.umn.edu",
+            "port": 9505,
+            "id": "5"
+        },
+        "6": {
+            "ip": "csel-kh4250-07.cselabs.umn.edu",
+            "port": 9506,
+            "id": "6"
+        }
+    }
+}

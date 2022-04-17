@@ -6,7 +6,8 @@ import json
 import random
 import time
 
-sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
+# sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
+sys.path.insert(0, glob.glob('./lib/*')[0])
 
 from thrift.transport import TSocket
 from thrift.transport import TTransport
@@ -118,7 +119,7 @@ class Client:
 if __name__ == '__main__':
     id = sys.argv[1]
     config_file = 'Config_Files/dfs_config.json'
-    if len(sys.argv) == 2:
+    if len(sys.argv) == 3:
         config_file = sys.argv[2]
     client = Client(id, config_file)
     client.run()

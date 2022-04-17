@@ -11,7 +11,8 @@ import random
 import os
 from typing import List
 
-sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
+# sys.path.insert(0, glob.glob('/project/song0254/csci5105/lib/thrift-0.15.0/lib/py/build/lib*')[0])
+sys.path.insert(0, glob.glob('./lib/*')[0])
 
 from thrift.transport import TSocket
 from thrift.transport import TTransport
@@ -154,21 +155,22 @@ class Server:
         if filename not in self.request_queue_by_file:
             self.request_queue_by_file[filename] = Queue()
         
-        result = ""
+        result = "error"
 
         # Locked. Put to queue
         if self.file_lock[filename].locked():
             self.request_queue_by_file[filename].put((content, op, client_id))
 
             while not self.request_queue_by_file[filename].empty():
-                # Busy waiting???... Should have better idea...
+                # Waiting for the locked file
                 while self.file_lock[filename].locked():                    
                     continue
 
                 if self.request_queue_by_file[filename].empty():
-                    #exit()
                     break
-
+                
+                 # If the first element of queue matches with the client_id(since it's multi-threaded),
+                 # the thread with the matched client_id will dequeue and execute
                 if client_id == self.request_queue_by_file[filename].queue[0][2]:
                     # print(self.request_queue_by_file[filename].queue)
                     self.file_lock[filename].acquire()
@@ -184,7 +186,7 @@ class Server:
                         # print("write release() by: {} Client:{}".format(content, client_id))
                         return result
                     else:
-                        return "Error"                    
+                        return "error"                    
         else:
             if op == 'r':
                 # self.file_lock[filename].acquire()
@@ -201,10 +203,10 @@ class Server:
                 # print("write release() by: {} Client:{}".format(content, client_id))
                 return result        
             else:
-                return "Error"
+                return "error"
 
         # print("Shouldn't print")
-        return "Error"
+        return "error"
 
     def readCoord(self, filename) -> str:
         server_list = random.sample(self.list_server, k=self.num_write_quorum)
@@ -267,7 +269,7 @@ class Server:
                 current_version = max(client.readVersion(filename), current_version)
                 transport.close()
         
-        result = False
+        result = "error"
         for server in server_list:
             if server['ip'] == self.ip and server['port'] == self.port:
                 result = self.writeQuorum(filename, content, current_version)
@@ -308,7 +310,9 @@ class Server:
             file.write(content)
         return "Success!"
 
-def test():
+# I'll just leave here for the testing efficiency.
+# You can boot up all the server with this method.
+def local_bootup():
 
     th_lst = []
     for i in range(7):
@@ -342,7 +346,7 @@ def main(id, config_file='Config_Files/dfs_config.json'):
     print('done.')
 
 if __name__ == '__main__':
-    # id = sys.argv[1]
-    # config_file = sys.argv[2]
-    # main(id, config_file)
-    test()
+    id = sys.argv[1]
+    config_file = sys.argv[2]
+    main(id, config_file)
+    # local_bootup()

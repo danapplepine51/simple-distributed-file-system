@@ -1,0 +1,7 @@
+server_0 csel-kh4250-01.cselabs.umn.edu
+server_1 csel-kh4250-02.cselabs.umn.edu
+server_2 csel-kh4250-03.cselabs.umn.edu
+server_3 csel-kh4250-04.cselabs.umn.edu
+server_4 csel-kh4250-05.cselabs.umn.edu
+server_5 csel-kh4250-06.cselabs.umn.edu
+server_6 csel-kh4250-07.cselabs.umn.edu

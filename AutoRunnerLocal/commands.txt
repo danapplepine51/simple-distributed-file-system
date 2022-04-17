@@ -1,0 +1,7 @@
+server_command python3 FileServer.py 0 Config_Files/dfs_config.json
+server_command python3 FileServer.py 1 Config_Files/dfs_config.json
+server_command python3 FileServer.py 2 Config_Files/dfs_config.json
+server_command python3 FileServer.py 3 Config_Files/dfs_config.json
+server_command python3 FileServer.py 4 Config_Files/dfs_config.json
+server_command python3 FileServer.py 5 Config_Files/dfs_config.json
+server_command python3 FileServer.py 6 Config_Files/dfs_config.json

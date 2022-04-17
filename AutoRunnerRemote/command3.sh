@@ -1,0 +1,1 @@
+ssh -t -n -f song0254@csel-kh4250-04.cselabs.umn.edu  "csh -c ' setenv PROJ_PATH /project/song0254/csci5105/simple-distributed-file-system && cd /project/song0254/csci5105/simple-distributed-file-system &&  nohup python3 FileServer.py 3 Config_Files/dfs_config_remote.json & '" > /dev/null
