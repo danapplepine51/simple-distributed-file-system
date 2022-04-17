@@ -1,0 +1,1 @@
+Put your thrift-0.15.0/lib/py/build/lib* here!!
